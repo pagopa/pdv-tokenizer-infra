@@ -2,6 +2,15 @@ env_short                    = "u"
 environment                  = "uat"
 tokens_bucket_policy_enabled = true
 
+# token_backup = {
+#   selection_tags                   = { "backup-workload" = "tokenizer-u-token" }
+#   continuous_backup_selection_tags = { "backup-continuous" = "tokenizer-u-s3" }
+#   coverage_expected_resource_tags  = { "backup-required" = "tokenizer-u-data" }
+# }
+token_backup = null
+
+backup_test_bucket = null
+
 #EventBridge
 whitelisted_namespaces = [
   "IDPAY-DEV",

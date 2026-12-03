@@ -52,10 +52,10 @@ module "dynamodb_table_token" {
   }] : []
 
 
-  tags = {
+  tags = merge({
     Name   = local.dynamodb_table_token
     Backup = var.env_short == "p" ? "True" : "False"
-  }
+  }, local.token_backup_protected_tags)
 }
 
 

@@ -22,3 +22,13 @@ moved {
   from = aws_cloutwatch_dashboard.main
   to   = aws_cloutwatch_dashboard.ms_tokenizer
 }
+
+moved {
+  from = module.token_backup[0]
+  to   = module.token_backup_defaults[0].module.backup
+}
+
+moved {
+  from = module.backup_alerting[0]
+  to   = module.token_backup_defaults[0].module.alerting[0]
+}

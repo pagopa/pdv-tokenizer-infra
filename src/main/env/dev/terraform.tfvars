@@ -70,7 +70,20 @@ tokenizer_plans = [
 
 
 # dynamodb
-dynamodb_point_in_time_recovery_enabled = false
+dynamodb_point_in_time_recovery_enabled = true
+
+token_backup = {
+  selection_tags                   = { "backup-workload" = "tokenizer-d-token" }
+  continuous_backup_selection_tags = { "backup-continuous" = "tokenizer-d-s3" }
+  coverage_expected_resource_tags  = { "backup-required" = "tokenizer-d-data" }
+}
+
+backup_test_bucket = {
+  name_prefix   = "tokenizer-d-backup-test-"
+  force_destroy = false
+  probe_key     = "restore-probe.txt"
+  probe_content = "Synthetic backup restore probe. No personal data.\n"
+}
 
 
 ## table Token

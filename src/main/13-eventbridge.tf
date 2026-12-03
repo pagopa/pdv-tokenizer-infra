@@ -114,6 +114,15 @@ module "s3_tokens_bucket" {
   versioning = {
     enabled = true
   }
+
+  tags = merge(local.token_backup_protected_tags, local.token_backup_continuous_tags)
+}
+
+resource "aws_s3_bucket_notification" "tokens_backup" {
+  count = var.create_event_bridge_pipe && length(local.token_backup_continuous_tags) > 0 ? 1 : 0
+
+  bucket      = module.s3_tokens_bucket[0].s3_bucket_id
+  eventbridge = true
 }
 
 resource "aws_s3_bucket_policy" "tokens" {
