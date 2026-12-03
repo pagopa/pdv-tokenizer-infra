@@ -129,7 +129,11 @@ resource "aws_s3_bucket_policy" "tokens" {
           Principal = {
             AWS = var.datalake_s3_tokens_roles
           }
-          Action = "s3:*"
+          Action = [
+            "s3:GetObject",
+            "s3:ListBucket",
+            "s3:GetBucketLocation"
+          ]
           Resource = [
             "${module.s3_tokens_bucket[0].s3_bucket_arn}/tokens/*",
             module.s3_tokens_bucket[0].s3_bucket_arn
