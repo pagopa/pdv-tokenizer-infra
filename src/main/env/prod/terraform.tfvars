@@ -1,6 +1,15 @@
 env_short   = "p"
 environment = "prod"
 
+# token_backup = {
+#   selection_tags                   = { "backup-workload" = "tokenizer-p-token" }
+#   continuous_backup_selection_tags = { "backup-continuous" = "tokenizer-p-s3" }
+#   coverage_expected_resource_tags  = { "backup-required" = "tokenizer-p-data" }
+# }
+token_backup = null
+
+backup_test_bucket = null
+
 #EventBridge
 whitelisted_namespaces = [
   "IO-AUTH",

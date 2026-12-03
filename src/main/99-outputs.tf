@@ -30,6 +30,36 @@ output "publsh_dokcer_image_x-ray" {
 
 ## dynamodb
 
+output "token_backup_vault_name" {
+  description = "Name of the Token backup vault, or null when disabled."
+  value       = one(module.token_backup_defaults[*].vault_name)
+}
+
+output "token_backup_restore_testing_plan_arn" {
+  description = "ARN of the automatic restore testing plan, or null when disabled."
+  value       = one(module.token_backup_defaults[*].restore_testing_plan_arn)
+}
+
+output "token_backup_monitoring" {
+  description = "Notification topic and coverage scanner exposed by the IDVH module, or null when alerting is disabled."
+  value = length(module.token_backup_defaults) == 0 ? null : (
+    module.token_backup_defaults[0].effective_config.enable_alerting ? {
+      sns_topic_arn         = module.token_backup_defaults[0].sns_topic_arn
+      coverage_function_arn = module.token_backup_defaults[0].coverage_lambda_function_arn
+    } : null
+  )
+}
+
+output "backup_test_bucket_name" {
+  description = "Name of the dedicated dev S3 backup test bucket, or null when disabled."
+  value       = var.backup_test_bucket == null ? null : aws_s3_bucket.backup_test[0].id
+}
+
+output "backup_test_probe_key" {
+  description = "Synthetic S3 object key to compare after restoring the test bucket."
+  value       = var.backup_test_bucket == null ? null : var.backup_test_bucket.probe_key
+}
+
 output "dynamodb_table_token_arn" {
   value = module.dynamodb_table_token.dynamodb_table_arn
 }

@@ -274,6 +274,98 @@ variable "x_ray_daemon_image_sha" {
 
 # Dynamodb 
 
+variable "token_backup" {
+  description = "Workload tags and optional overrides for the IDVH backup catalog. Null disables the integration without changing the legacy production plan."
+  type = object({
+    selection_tags                   = map(string)
+    continuous_backup_selection_tags = optional(map(string), {})
+    coverage_expected_resource_tags  = optional(map(string), {})
+    backup_schedule                  = optional(string)
+    enable_continuous_backup         = optional(bool)
+    enable_restore_testing           = optional(bool)
+    restore_testing_resource_types   = optional(list(string))
+    enable_backup_coverage           = optional(bool)
+    additional_rules = optional(list(object({
+      rule_name               = string
+      schedule                = string
+      start_window            = optional(number)
+      completion_window       = optional(number)
+      cold_storage_after      = optional(number, 0)
+      delete_after            = number
+      recovery_point_tags     = optional(map(string), {})
+      copy_to_dr              = optional(bool)
+      copy_cold_storage_after = optional(number)
+      copy_delete_after       = optional(number)
+    })))
+    coverage_policy = optional(object({
+      max_backup_age_seconds      = number
+      freshness_tolerance_seconds = number
+      initial_grace_seconds       = number
+      reminder_interval_seconds   = number
+      schedule                    = string
+    }))
+  })
+
+  validation {
+    condition = var.token_backup == null ? true : (var.token_backup.selection_tags == null ? false : (
+      length(var.token_backup.selection_tags) == 1 &&
+      alltrue([
+        for key, value in var.token_backup.selection_tags :
+        trimspace(key) != "" && trimspace(value) != "" &&
+        !contains(concat(["Name", "Backup"], keys(var.tags)), key)
+      ])
+    ))
+    error_message = "token_backup.selection_tags must contain one non-empty dedicated tag and must not overwrite Name, Backup or provider-wide tags."
+  }
+
+  validation {
+    condition = var.token_backup == null ? true : (var.token_backup.selection_tags == null ? true : (
+      length(var.token_backup.continuous_backup_selection_tags) <= 1 &&
+      alltrue([
+        for key, value in var.token_backup.continuous_backup_selection_tags :
+        trimspace(key) != "" && trimspace(value) != "" &&
+        !contains(concat(["Name", "Backup"], keys(var.tags), keys(var.token_backup.selection_tags)), key)
+      ])
+    ))
+    error_message = "When supplied, continuous backup tags must contain one dedicated non-empty tag, distinct from snapshot and provider-wide tags."
+  }
+
+  validation {
+    condition = var.token_backup == null ? true : (var.token_backup.selection_tags == null ? true : (
+      alltrue([
+        for key, value in var.token_backup.coverage_expected_resource_tags :
+        trimspace(key) != "" && trimspace(value) != "" &&
+        !contains(concat(["Name", "Backup"], keys(var.tags), keys(var.token_backup.selection_tags), keys(var.token_backup.continuous_backup_selection_tags)), key)
+      ])
+    ))
+    error_message = "Coverage inventory tags must be non-empty and distinct from backup-selection and provider-wide tags."
+  }
+}
+
+variable "backup_test_bucket" {
+  description = "Dedicated dev-only S3 backup/PITR test bucket with a synthetic restore probe. Set null explicitly in other environments."
+  type = object({
+    name_prefix   = string
+    force_destroy = bool
+    probe_key     = string
+    probe_content = string
+  })
+
+  validation {
+    condition     = var.backup_test_bucket == null ? true : var.environment == "dev" && var.token_backup != null
+    error_message = "The backup test bucket requires environment=dev and a configured token_backup policy."
+  }
+
+  validation {
+    condition = var.backup_test_bucket == null ? true : (
+      can(regex("^[a-z0-9][a-z0-9-]{0,35}-$", var.backup_test_bucket.name_prefix)) &&
+      length(trimspace(var.backup_test_bucket.probe_key)) > 0 &&
+      length(trimspace(var.backup_test_bucket.probe_content)) > 0
+    )
+    error_message = "Use a lowercase bucket prefix ending in a hyphen (at most 37 characters) and a non-empty synthetic probe key/content."
+  }
+}
+
 variable "dynamodb_region_replication_enable" {
   type        = bool
   description = "Enable dyamodb deplicaton in a secondary region."
